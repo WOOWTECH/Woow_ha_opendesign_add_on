@@ -140,7 +140,7 @@ check("/usr/sbin/nginx -e stderr" in launcher, "unprivileged nginx must use its 
 apk_block = re.search(r"RUN apk add --no-cache(.*?)&& rm -rf", dockerfile, re.S)
 check(apk_block is not None, "HA package install step missing")
 if apk_block:
-    check(apk_block.group(1).split() == ["\\", "nginx", "\\", "su-exec", "\\", "ttyd=1.7.7-r0", "\\"], "only HA-specific packages may be installed over the core")
+    check(apk_block.group(1).split() == ["\\", "nginx", "\\", "su-exec", "\\", "ttyd", "\\"], "only HA-specific packages may be installed over the core")
 for core_assertion in [
     "test -f /app/skills/woowtech-brand/SKILL.md",
     "test ! -e /app/skills/brainstorming",
