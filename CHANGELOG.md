@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.18
+
+- Fix: the add-on image could stop building once Alpine published a newer build of `ttyd`, because the Dockerfile asked for one exact build (`1.7.7-r0`) and Alpine keeps only the newest. `ttyd` is now installed without that lock. The core image's own package list was checked too: it only uses version ranges that newer builds still satisfy, so it needs no change.
+- No option, port, architecture, image name, core digest (still `20261101.2319` = `sha256:a3d1e6ce…`) or data-layout change. Upgrading from 0.2.17 needs no migration.
+
 ## 0.2.17
 
 - Update the bundled Agent Connect runtime from 0.3.0 to the public 0.3.1 release. The only change is how the image is built: `node-pty` is compiled for musl against the Node headers that ship in the image instead of headers downloaded from unofficial-builds.nodejs.org, a single distant host that made image builds fail at random (`NATIVE_NODE_PTY_BUILD_FAILED`) on slow links. A failed build now keeps npm's own error in the log.
