@@ -120,12 +120,26 @@ test('the image builds the seed from the committed lock and proves OpenCode then
   const dockerfile = await readFile(new URL('../Dockerfile', import.meta.url), 'utf8');
   const manifest = JSON.parse(await readFile(new URL('../runtime/agent-deps/opencode-plugin/package.json', import.meta.url), 'utf8'));
   const opencode = /ARG CORE_OPENCODE_VERSION=(\S+)/.exec(dockerfile)[1];
-  // OpenCode asks for the plugin at its own version.
-  assert.deepEqual(manifest, { dependencies: { '@opencode-ai/plugin': opencode } });
+  // OpenCode asks for the plugin at its own version; the only other key is the
+  // toml override (see the advisory test below).
+  assert.deepEqual(manifest, { dependencies: { '@opencode-ai/plugin': opencode }, overrides: { toml: '5.0.1' } });
   assert.match(dockerfile, /COPY runtime\/agent-deps\/opencode-plugin\/package\.json runtime\/agent-deps\/opencode-plugin\/package-lock\.json \/opt\/ha-opendesign\/agent-deps\/opencode-plugin\//);
   assert.match(dockerfile, /npm ci --ignore-scripts [^\n]*--prefix \/opt\/ha-opendesign\/agent-deps\/opencode-plugin/);
   assert.match(dockerfile, /\$\{CORE_OPENCODE_VERSION\}[^\n]*opencode-plugin\/node_modules\/@opencode-ai\/plugin\/package\.json/);
   assert.match(dockerfile, /ha-opendesign-opencode-deps \/opt\/ha-opendesign\/agent-deps\/opencode-plugin/);
   assert.match(dockerfile, /opencode models[^\n]*\n[^\n]*locks\/\$\(printf "npm-install:%s" "\$dir" \| sha1sum/);
   assert.match(dockerfile, /test ! -e "\$lock" && cmp -s \/opt\/ha-opendesign\/agent-deps\/opencode-plugin\/package-lock\.json "\$dir\/package-lock\.json"/);
+});
+
+test('the seeded tree carries no toml below 5.0.1 (four High toml-node advisories)', async () => {
+  // effect 4.0.0-beta.83 asks for toml ^4.1.1; package.json overrides it.
+  // GHSA-h895-cgqg-jf52, GHSA-9j65-hcg3-gc64, GHSA-4qx8-w7c3-pj3p and
+  // GHSA-9qmh-m7c6-f92p affect toml <= 5.0.0.
+  const lock = JSON.parse(await readFile(new URL('../runtime/agent-deps/opencode-plugin/package-lock.json', import.meta.url), 'utf8'));
+  const tomls = Object.entries(lock.packages).filter(([name]) => /(^|\/)node_modules\/toml$/.test(name));
+  assert.ok(tomls.length > 0, 'the lock should still contain toml (effect depends on it)');
+  for (const [name, entry] of tomls) {
+    const [major, minor, patch] = entry.version.split('.').map(Number);
+    assert.ok(major > 5 || (major === 5 && (minor > 0 || patch >= 1)), `${name} is ${entry.version}; needs >= 5.0.1`);
+  }
 });
