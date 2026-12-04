@@ -52,10 +52,10 @@ ENV NODE_ENV=production \
 # Only the HA-specific packages; chromium, CJK/emoji fonts, fontconfig, bash,
 # python3, ripgrep, gcompat, libgcc/libstdc++, tmux and tini come from the core.
 # Not pinned: Alpine keeps only the newest revision of each package, so an
-# exact `-rN` pin stops resolving as soon as the package is rebuilt. Checked on
-# core 20261125.0309: its /etc/apk/world has only `~` range constraints
-# (abseil-cpp, icu-libs, re2, tmux), which newer revisions still satisfy, so it
-# needs no rewrite here. Recheck it after every re-pin.
+# exact `-rN` pin stops resolving as soon as the package is rebuilt. The core's
+# /etc/apk/world must hold only `~` range constraints, which newer revisions
+# still satisfy, so it needs no rewrite here; .github/scripts/pin-core.sh
+# checks this on every re-pin and refuses a core with an exact `=` version.
 RUN apk add --no-cache \
       nginx \
       su-exec \
