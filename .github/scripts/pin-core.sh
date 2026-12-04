@@ -6,8 +6,8 @@
 # The core must already be published as ghcr.io/woowtech/open-design-core:<tag> with that digest
 # (.github/scripts/import-core.sh). Rewrites the current pin (read from the Dockerfile) in:
 # Dockerfile (BUILD_FROM), build.yaml (tag only: Supervisor's local builder rejects digests),
-# .github/workflows/build.yml (CORE_IMAGE), tests/validate.py and tests/core-base.test.mjs, then
-# checks that no file still names the old pin. Review the core contract ARGs in the Dockerfile
+# .github/workflows/build.yml (CORE_IMAGE), tests/validate.py, tests/core-base.test.mjs and the
+# tag in README.md, README_zh-TW.md and DOCS.md, then checks that no file still names the old pin. Review the core contract ARGs in the Dockerfile
 # (CLI versions) separately, then run tests/run.sh and the container smoke.
 set -Eeuo pipefail
 cd "$(dirname "$0")/../.."
@@ -22,7 +22,9 @@ current=$(sed -n "s#^ARG BUILD_FROM=${repo}:\([0-9.]*\)@\(sha256:[0-9a-f]*\)\$#\
 read -r old_tag old_digest <<<"$current"
 [[ -n "${old_tag:-}" && -n "${old_digest:-}" ]] || { echo "no current core pin in Dockerfile" >&2; exit 65; }
 
-files=(Dockerfile build.yaml .github/workflows/build.yml tests/validate.py tests/core-base.test.mjs)
+# The docs name the core by tag only (README.md, README_zh-TW.md, DOCS.md): only a full
+# ${repo}:<tag> reference is the current pin; past cores are named by bare tag and stay as they are.
+files=(Dockerfile build.yaml .github/workflows/build.yml tests/validate.py tests/core-base.test.mjs README.md README_zh-TW.md DOCS.md)
 for file in "${files[@]}"; do
   grep -qF "${repo}:${old_tag}" "$file" || { echo "$file does not name the current pin" >&2; exit 65; }
 done
