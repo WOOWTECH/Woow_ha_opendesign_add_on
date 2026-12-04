@@ -24,6 +24,10 @@ const REQUEST_TIMEOUT_MS = 180_000;
 // watchdog, so a run the daemon would still let live is not cut off here.
 // OD_BYOK_EVENTS_TIMEOUT_MS shortens it only to exercise the timeout diagnostics.
 const RUN_EVENTS_TIMEOUT_MS = Number(process.env.OD_BYOK_EVENTS_TIMEOUT_MS) || 600_000;
+// The image pre-installs those plugin dependencies (release-gating/298), so a
+// cold first run reaches the provider in seconds. A first provider request
+// later than this means the lock wait is back; the run is failed, not waited on.
+const PROVIDER_REQUEST_BUDGET_MS = Number(process.env.OD_BYOK_PROVIDER_REQUEST_BUDGET_MS) || 30_000;
 const OPENCODE_HOME = '/data/opendesign/home';
 
 function fail(message) {
@@ -158,8 +162,10 @@ const provider = createServer((request, response) => {
     } catch {
       parsedBody = null;
     }
+    const atMs = Date.now() - startedAt;
     requests.push({
-      at: seconds(Date.now() - startedAt),
+      atMs,
+      at: seconds(atMs),
       method: request.method,
       path: request.url,
       authorization: request.headers.authorization,
@@ -262,8 +268,13 @@ try {
     && request.stream === true
   ));
   assert.ok(completionRequests.length >= 1, 'the selected provider must receive a streaming completion request');
+  const firstProviderRequestMs = requests[0].atMs;
+  if (firstProviderRequestMs > PROVIDER_REQUEST_BUDGET_MS) {
+    fail(`first provider request after ${seconds(firstProviderRequestMs)}, over the ${seconds(PROVIDER_REQUEST_BUDGET_MS)} cold-start budget`);
+  }
   console.log(
     `native byok-opencode mock stream passed (first agent event ${seconds(progress.firstAgentEventAt ?? 0)}, `
+    + `first provider request ${seconds(firstProviderRequestMs)}, `
     + `total ${seconds(Date.now() - startedAt)}, ${requests.length} provider request(s))`,
   );
 } catch (error) {

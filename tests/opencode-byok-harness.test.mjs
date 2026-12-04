@@ -42,6 +42,14 @@ test('native byok-opencode harness outlasts a cold OpenCode start and explains a
   assert.match(harness, /console\.error\(`native byok-opencode diagnostics:\\n\$\{redact\(/);
 });
 
+test('native byok-opencode harness fails a cold first run that is slow to reach the provider', () => {
+  // The image pre-installs OpenCode's plugin dependencies (release-gating/298);
+  // without them the first run waited 170-465 s on a leaked install lock.
+  assert.match(harness, /const PROVIDER_REQUEST_BUDGET_MS = Number\(process\.env\.OD_BYOK_PROVIDER_REQUEST_BUDGET_MS\) \|\| 30_000;/);
+  assert.match(harness, /firstProviderRequestMs > PROVIDER_REQUEST_BUDGET_MS/);
+  assert.match(harness, /first provider request/);
+});
+
 test('container smoke executes native BYOK coverage and rejects log and /data leakage', () => {
   assert.match(smoke, /docker cp tests\/container-opencode-byok-e2e\.mjs "\$container:\/tmp\/container-opencode-byok-e2e\.mjs"/);
   assert.match(smoke, /docker exec "\$container" node \/tmp\/container-opencode-byok-e2e\.mjs/);
