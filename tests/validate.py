@@ -66,6 +66,14 @@ runtime_sources = "\n".join([
 ])
 
 check(re.search(rf"^ARG BUILD_FROM={re.escape(core_image)}$", dockerfile, re.M), "Dockerfile base must match the immutable core pin")
+# The docs name the current core by tag only and point to BUILD_FROM for the digest, so a re-pin
+# cannot leave a stale hand-copied digest behind. A full `open-design-core:<tag>` reference is the
+# current pin (pin-core.sh rewrites it); history names past cores by bare tag and is left alone.
+for doc in ["README.md", "README_zh-TW.md", "DOCS.md"]:
+    doc_text = (ROOT / doc).read_text()
+    check(not re.search(r"open-design-core:\d{8}\.\d{4}@sha256:", doc_text), f"{doc} must not copy the core digest; point to the Dockerfile's BUILD_FROM")
+    doc_tags = set(re.findall(r"ghcr\.io/woowtech/open-design-core:\d{8}\.\d{4}\b", doc_text))
+    check(doc_tags == {local_core_image}, f"{doc} must name the current core tag {local_core_image} and no other, got {sorted(doc_tags)}")
 check("nexu-io/od" not in dockerfile, "Dockerfile must not fall back to the upstream OpenDesign image")
 check("EXPOSE" not in dockerfile, "Dockerfile must not expose a port")
 check("OD_DATA_DIR=/data/opendesign" in dockerfile, "OD_DATA_DIR persistence is missing")
