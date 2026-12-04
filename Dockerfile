@@ -93,6 +93,17 @@ RUN set -eu; \
     fc-list | grep -qi 'Noto Sans CJK'; \
     echo "core contract OK: OpenDesign ${CORE_OPENDESIGN_VERSION}, claude ${CORE_CLAUDE_CODE_VERSION}, codex ${CORE_CODEX_VERSION}, pi ${CORE_PI_VERSION}, opencode ${CORE_OPENCODE_VERSION}"
 
+# OpenCode's plugin dependencies, pinned to the version OpenCode asks for
+# (its own). On start OpenCode installs @opencode-ai/plugin into its config dir
+# unless the tree is already there, and that install leaks a lock that stalled
+# the first BYOK run for minutes (release-gating/298). The config dir is under
+# /data, mounted over the image, so the launcher copies this tree there on
+# start (ha-opendesign-opencode-deps); the check below runs after rootfs/.
+COPY runtime/agent-deps/opencode-plugin/package.json runtime/agent-deps/opencode-plugin/package-lock.json /opt/ha-opendesign/agent-deps/opencode-plugin/
+RUN /usr/local/bin/npm ci --ignore-scripts --no-audit --no-fund --prefix /opt/ha-opendesign/agent-deps/opencode-plugin \
+    && /usr/local/bin/npm cache clean --force \
+    && grep -Fq "\"version\": \"${CORE_OPENCODE_VERSION}\"" /opt/ha-opendesign/agent-deps/opencode-plugin/node_modules/@opencode-ai/plugin/package.json
+
 # Native Omnigent comes from the reviewed core. No external host launcher and
 # no global Omnigent config-home: the service derives its private host directory
 # from OD_DATA_DIR. A stale core must fail here instead of shipping a dead GUI.
@@ -132,6 +143,7 @@ RUN set -eu; \
     chmod 0755 \
       /usr/local/bin/ha-opendesign \
       /usr/local/bin/ha-opendesign-agents \
+      /usr/local/libexec/ha-opendesign-opencode-deps \
       /opt/ha-opendesign/shared-agents.mjs \
       /opt/ha-opendesign/headless-entry.mjs \
       /opt/ha-opendesign/headless-renderer.mjs; \
@@ -140,7 +152,19 @@ RUN set -eu; \
     # ha-export-bridge.js from here into the browser of the Home Assistant user.
     # Nothing under this directory is written at runtime.
     chown -R root:root /opt/ha-opendesign; \
-    chmod -R go-w /opt/ha-opendesign
+    chmod -R go-w /opt/ha-opendesign; \
+    # Seeded the way the launcher does it, this OpenCode installs nothing: its
+    # install lock (sha1 of "npm-install:<dir>") is never taken and the lock
+    # file stays ours. A core with another OpenCode fails here.
+    probe=$(mktemp -d); chown open-design:open-design "$probe"; \
+    su-exec open-design:open-design env HOME="$probe" XDG_CONFIG_HOME="$probe/.config" sh -ceu ' \
+      dir="$HOME/.config/opencode"; \
+      /usr/local/libexec/ha-opendesign-opencode-deps /opt/ha-opendesign/agent-deps/opencode-plugin "$dir"; \
+      cd "$HOME"; opencode models --verbose >/dev/null 2>&1 || true; \
+      lock="$HOME/.local/state/opencode/locks/$(printf "npm-install:%s" "$dir" | sha1sum | cut -c1-40).lock"; \
+      test ! -e "$lock" && cmp -s /opt/ha-opendesign/agent-deps/opencode-plugin/package-lock.json "$dir/package-lock.json" \
+        || { echo "OpenCode still installs its plugin dependencies"; exit 1; }'; \
+    rm -rf "$probe"
 
 # --- Built-in Woow OpenDesign MCP server (mcp-runtime/, see mcp-runtime/README.md) ---
 # Pinned Woow MCP gateway + OpenDesign tools (mcp-runtime/VENDOR.json), hash-pinned wheels, users mcp (10001)
