@@ -231,6 +231,7 @@ openrouter_api_key=$(provider_key openrouter_api_key)
 # its state file from then on), so an install that never sets a key is not
 # touched. It runs before the private-mode pass below, which then gives the
 # opencode.jsonc it may write mode 0600. The keys exist only in this subshell.
+# shellcheck disable=SC2030 # Exported only inside the subshell, on purpose.
 if [[ -n "$anthropic_api_key$openrouter_api_key" || -e "$DATA_DIR/.woow-agent-defaults.json" ]]; then
   (
     [[ -z "$anthropic_api_key" ]] || export ANTHROPIC_API_KEY="$anthropic_api_key"
@@ -285,8 +286,11 @@ no_supervisor_env=(/usr/bin/env -u SUPERVISOR_TOKEN -u HASSIO_TOKEN)
 # as on the PaaS; nginx, the CLI Terminal and the built-in MCP server start
 # without them (on the PaaS the terminal is a separate pod without keys).
 unset ANTHROPIC_API_KEY OPENROUTER_API_KEY
-[[ -z "$anthropic_api_key" ]] || export ANTHROPIC_API_KEY="$anthropic_api_key"
-[[ -z "$openrouter_api_key" ]] || export OPENROUTER_API_KEY="$openrouter_api_key"
+# shellcheck disable=SC2031 # The agent-defaults subshell above exported them only for itself.
+{
+  [[ -z "$anthropic_api_key" ]] || export ANTHROPIC_API_KEY="$anthropic_api_key"
+  [[ -z "$openrouter_api_key" ]] || export OPENROUTER_API_KEY="$openrouter_api_key"
+}
 unset anthropic_api_key openrouter_api_key
 
 start_child opendesign \

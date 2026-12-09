@@ -104,9 +104,9 @@ check('"${no_supervisor_env[@]}" /opt/woow/bin/ha-opendesign-mcp' in launcher, "
 # Provider keys (0.2.20): exported right before OpenDesign and Paseo start and unset again before nginx,
 # the CLI Terminal and the built-in MCP server; only ever set with `export` (a VAR=value argument of
 # env/su-exec would put the key in a world-readable /proc/<pid>/cmdline).
-key_export = launcher.find('\n[[ -z "$anthropic_api_key" ]] || export ANTHROPIC_API_KEY="$anthropic_api_key"\n'
-                           '[[ -z "$openrouter_api_key" ]] || export OPENROUTER_API_KEY="$openrouter_api_key"\n'
-                           'unset anthropic_api_key openrouter_api_key\n')
+key_export = launcher.find('\n{\n  [[ -z "$anthropic_api_key" ]] || export ANTHROPIC_API_KEY="$anthropic_api_key"\n'
+                           '  [[ -z "$openrouter_api_key" ]] || export OPENROUTER_API_KEY="$openrouter_api_key"\n'
+                           '}\nunset anthropic_api_key openrouter_api_key\n')
 child_starts = [launcher.find(f"\nstart_child {name} ") for name in ("opendesign", "paseo", "nginx", "ttyd", "mcp")]
 key_unset = launcher.find("\nunset ANTHROPIC_API_KEY OPENROUTER_API_KEY\n", max(child_starts[1], 0))
 check(0 <= key_export < child_starts[0] < child_starts[1] < key_unset < child_starts[2] < child_starts[3] < child_starts[4],
