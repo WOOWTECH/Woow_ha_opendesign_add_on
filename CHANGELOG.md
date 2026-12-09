@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.20
+
+- 設定頁新增兩個選填、遮蔽顯示的金鑰，與 PaaS 的 OpenDesign 服務相同：「Anthropic API 金鑰」（`anthropic_api_key`，Claude Code 不必 `claude login`）與「OpenRouter API 金鑰」（`openrouter_api_key`，容器內的 OpenCode 使用）。修改後重新啟動外掛生效；留空就和以前一樣。
+- 金鑰只交給 OpenDesign 與 Paseo（它們的代理程式要用），nginx、CLI 終端機與內建 MCP 伺服器拿不到，與 PaaS 相同。金鑰存在外掛設定、會跟著外掛備份；代理程式（UID 1001）讀得到，請用有額度上限的專用金鑰。
+- 預設代理與 PaaS 相同：設了金鑰後，每次啟動依金鑰選 OpenDesign 的預設代理——Claude Code 能用（Anthropic 金鑰或 `claude login`）就用 Claude，否則有 OpenRouter 金鑰就用 OpenCode，並把 OpenCode 的預設模型設為 `openrouter/openai/gpt-5-mini`（你改過 `opencode.jsonc` 就不動）。你在 OpenDesign 裡自己選的代理會保留；清除 OpenRouter 金鑰後換回 Claude。用的是 PaaS chart 的 `agent-defaults.py` 原檔；狀態記在 `/data/opendesign/.woow-agent-defaults.json`（不含金鑰）。從沒設過金鑰的安裝完全不受影響。
+- 新增設定頁翻譯（`translations/en.yaml`、`zh-Hant.yaml`），8081 埠也有中文說明。
+- 瀏覽器裡的 API BYOK 不變。核心映像、OpenDesign 0.24.1 與各代理 CLI 版本、連接埠、資料位置都不變，升級不需要任何動作。退回 0.2.19 時這兩把金鑰不再生效，預設代理維持最後的選擇。
+
 ## 0.2.19
 
 - Fix: on a new install, the first OpenDesign run with your own API key through OpenCode (BYOK) waited 3–4 minutes, sometimes longer, with no output before it started. Later runs started in about 3 seconds. OpenCode installed a helper package on first use and left a lock behind that the run then waited out. The image now ships that package (`@opencode-ai/plugin` 1.18.33), and the add-on copies it into OpenCode's settings folder when it is missing, so the first run starts in a few seconds. It is not stored in add-on backups; after a restore the add-on copies it again on start. The image grows about 10 MiB compressed. Backups do not grow.

@@ -5,6 +5,7 @@ OpenDesign **0.24.1** from the shared WoowTech OpenDesign core image (the same b
 - Home Assistant Ingress/sidebar access only. The one declared LAN port is the built-in MCP server's `8081/tcp`, unmapped unless you map it.
 - OpenDesign binds to `127.0.0.1`; unprivileged nginx fronts it on the Supervisor ingress port.
 - OpenDesign native API BYOK stores provider, model, and API-key settings only in each administrator browser's local storage. Keys are not written to `/data`, add-on options, logs, or Home Assistant backups.
+- Optional server-side keys (since 0.2.20): `anthropic_api_key` (Claude Code) and `openrouter_api_key` (OpenCode; with only this key OpenCode becomes the default agent), the same two as the WOOW PaaS service. They are add-on options, so Home Assistant backs them up with the add-on; see [DOCS.md](DOCS.md#configuration).
 - OpenDesign project and application state is persisted under `/data/opendesign` and is included in cold backups.
 - System Chromium, Playwright and Noto CJK/emoji fonts provide headless HTML rendering.
 - Downloads supported by the pinned upstream application: standalone HTML, ZIP, screenshot PDF, PNG/JPEG, and screenshot-based PPTX. **Editable PPTX is unsupported** and returns a clear error.

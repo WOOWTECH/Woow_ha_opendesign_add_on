@@ -29,7 +29,7 @@
 7. 在同一個 **Plugins → Expert suites → Personal** 頁面開啟 **Paseo**，進行連線設定、供應商登入、模型選擇與服務啟停；詳見 [Paseo 設定與資料保存](DOCS.md#paseo-setup-and-persistence)。
 8. 要連接 Omnigent（0.2.10 起），進入 **Plugins → Omnigent → Open → Configure** 輸入伺服器網址、帳號與密碼；要使用的已安裝引擎仍須各自完成供應商登入。詳見 [Omnigent 設定](DOCS.md#omnigent-plugin)。
 
-本附加元件沒有設定選項，也沒有主機目錄掛載。
+本附加元件沒有主機目錄掛載。0.2.20 起設定頁有兩個選填的伺服器端金鑰，與 PaaS 的 OpenDesign 服務相同：「Anthropic API 金鑰」（Claude Code 免 `claude login`）與「OpenRouter API 金鑰」（容器內 OpenCode 使用；只有這把金鑰時預設代理改為 OpenCode、預設模型 `openrouter/openai/gpt-5-mini`，你自己選的代理會保留）。修改後重新啟動外掛生效；金鑰存在外掛設定、會跟著外掛備份，OpenDesign 的代理程式讀得到，請用有額度上限的專用金鑰。詳見 [DOCS.md 的 Configuration](DOCS.md#configuration)。
 
 OpenDesign 原生插件、Skills 的共用方式及 CLI 登入步驟請見[代理與插件設定說明](docs/shared-agent-capabilities.md)。
 
@@ -56,7 +56,7 @@ root PID 1 啟動器先準備 Home Assistant 以 root 掛載的 `/data`，安全
 
 ## 安全性
 
-API BYOK 的供應商、模型與金鑰只存在管理員瀏覽器的 localStorage，不在 `/data`、附加元件選項、日誌或 Home Assistant 備份中；不同瀏覽器不共用這些設定。供應商呼叫會離開附加元件到所選供應商。
+API BYOK 的供應商、模型與金鑰只存在管理員瀏覽器的 localStorage，不在 `/data`、附加元件選項、日誌或 Home Assistant 備份中；不同瀏覽器不共用這些設定。設定頁選填的兩把伺服器端金鑰（Anthropic、OpenRouter）則是附加元件選項，會跟著外掛備份。供應商呼叫會離開附加元件到所選供應商。
 
 模型產生的 HTML 在套用請求政策的 renderer Chromium 中執行。允許 `data:`、`blob:`、`about:`、精確的 OpenDesign loopback origin，以及通過 DNS／IP 驗證並固定連線位址的公共 HTTP(S)。所有 WebSocket 與 Supervisor、link-local、RFC1918、CGNAT、其他 loopback 連接埠及 IPv6 私有／link-local 位址都會被拒絕。render 工作採單工執行，並受絕對期限、64 張投影片、總像素／輸出位元組、涵蓋 DNS 驗證到固定連線抓取完成的共用遠端資源 semaphore，以及遠端總位元組上限約束。CJK／emoji 使用映像內建字型，不依賴遠端字型 CDN。
 

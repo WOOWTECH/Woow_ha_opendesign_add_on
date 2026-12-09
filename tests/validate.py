@@ -27,7 +27,7 @@ with (ROOT / ".github/workflows/build.yml").open() as handle:
 check(isinstance(workflow, dict) and "jobs" in workflow, "GitHub Actions workflow YAML is invalid")
 check(set(repository) == {"name", "url", "maintainer"}, "repository.yaml must have the repository contract keys")
 check(repository.get("url") == "https://github.com/WOOWTECH/Woow_ha_opendesign_add_on", "repository URL mismatch")
-check(config.get("version") == "0.2.19", "release version must be 0.2.19")
+check(config.get("version") == "0.2.20", "release version must be 0.2.20")
 check("browser-local API BYOK" in config.get("description", ""), "add-on description must describe browser-local BYOK")
 check(config.get("arch") == ["amd64"], "the core image is amd64-only; only amd64 is allowed")
 check(config.get("ingress") is True, "ingress must be enabled")
@@ -38,7 +38,24 @@ check(config.get("ports") == {"8081/tcp": None} and set(config.get("ports_descri
 check(not config.get("homeassistant_api") and not config.get("hassio_api") and not config.get("full_access"), "built-in MCP administration relies on Ingress login; no HA/Supervisor API access")
 check(config.get("backup") == "cold", "cold backup is required")
 check(config.get("watchdog") == "http://[HOST]:[PORT:8099]/api/health", "watchdog must use ingress health route")
-check(config.get("options") == {} and config.get("schema") == {}, "add-on options/schema must stay empty (no provider secrets)")
+# 0.2.20 (three-platform settings parity): the only options are the two optional server-side provider
+# keys the PaaS open-design chart has (auth.anthropicApiKey / auth.openrouterApiKey), masked, empty by
+# default. Browser API BYOK stays browser-local; nothing else (provider, model, URL) becomes an option.
+provider_keys = ("anthropic_api_key", "openrouter_api_key")
+check(config.get("options") == {key: "" for key in provider_keys}
+      and config.get("schema") == {key: "password?" for key in provider_keys},
+      "the only options are the optional password-type anthropic_api_key and openrouter_api_key, empty by default")
+for lang in ("en", "zh-Hant"):
+    translation_path = ROOT / "translations" / f"{lang}.yaml"
+    check(translation_path.is_file(), f"translations/{lang}.yaml is missing")
+    if translation_path.is_file():
+        translation = yaml.safe_load(translation_path.read_text()) or {}
+        configuration = translation.get("configuration") or {}
+        check(set(configuration) == set(provider_keys)
+              and all(isinstance((configuration[key] or {}).get("name"), str) for key in provider_keys),
+              f"translations/{lang}.yaml must name exactly the two provider-key options")
+        check(set(translation.get("network") or {}) == {"8081/tcp"}, f"translations/{lang}.yaml must describe only port 8081/tcp")
+check(not (ROOT / "translations" / "zh-tw.yaml").exists(), "Home Assistant loads zh-Hant.yaml, not zh-tw.yaml")
 check("map" not in config, "host/add-on path maps are forbidden")
 check(config.get("image") == "ghcr.io/woowtech/woow-ha-opendesign-{arch}", "architecture image pattern mismatch")
 # The add-on derives from the shared WoowTech OpenDesign core image. Every build
@@ -84,6 +101,22 @@ check("su-exec ha-ingress:ha-ingress /usr/sbin/nginx" in launcher, "launcher mus
 check("no_supervisor_env=(/usr/bin/env -u SUPERVISOR_TOKEN -u HASSIO_TOKEN)" in launcher, "children must not inherit Supervisor credentials")
 check(len(re.findall(r'^start_child \w+ \\\n  "\$\{no_supervisor_env\[@\]\}" ', launcher, re.M)) == len(re.findall(r"^start_child ", launcher, re.M)) == 5, "every supervised child must start without Supervisor credentials")
 check('"${no_supervisor_env[@]}" /opt/woow/bin/ha-opendesign-mcp' in launcher, "launcher must start the built-in MCP server")
+# Provider keys (0.2.20): exported right before OpenDesign and Paseo start and unset again before nginx,
+# the CLI Terminal and the built-in MCP server; only ever set with `export` (a VAR=value argument of
+# env/su-exec would put the key in a world-readable /proc/<pid>/cmdline).
+key_export = launcher.find('\n[[ -z "$anthropic_api_key" ]] || export ANTHROPIC_API_KEY="$anthropic_api_key"\n'
+                           '[[ -z "$openrouter_api_key" ]] || export OPENROUTER_API_KEY="$openrouter_api_key"\n'
+                           'unset anthropic_api_key openrouter_api_key\n')
+child_starts = [launcher.find(f"\nstart_child {name} ") for name in ("opendesign", "paseo", "nginx", "ttyd", "mcp")]
+key_unset = launcher.find("\nunset ANTHROPIC_API_KEY OPENROUTER_API_KEY\n", max(child_starts[1], 0))
+check(0 <= key_export < child_starts[0] < child_starts[1] < key_unset < child_starts[2] < child_starts[3] < child_starts[4],
+      "provider keys must be exported for OpenDesign and Paseo only, and unset before nginx, ttyd and the MCP server")
+for match in re.finditer(r"(\S+)\s+(?:ANTHROPIC|OPENROUTER)_API_KEY=", launcher):
+    check(match.group(1) == "export", f"provider keys may only be set with export, not as an argument: {match.group(0)!r}")
+check((ROOT / "rootfs/usr/local/libexec/ha-opendesign-agent-defaults.py").is_file(), "agent defaults script is missing")
+check(0 <= launcher.find("python3 -I /usr/local/libexec/ha-opendesign-agent-defaults.py")
+      < launcher.find("python3 /usr/local/libexec/ha-opendesign-credentials.py"),
+      "agent defaults must run before the private-mode pass, so a written opencode.jsonc ends up 0600")
 check("RUN python3 /tmp/ha-patches/sign-in-hint.py /app/apps/web/out" in dockerfile, "HA sign-in hint patch must run on the core web build")
 check("sh /tmp/mcp-runtime/install.sh" in dockerfile and "FROM ${BUILD_FROM} AS woow-mcp-ui" in dockerfile, "built-in MCP install missing")
 check("proxy_pass http://unix:/run/ha-opendesign-mcp/admin.sock:/;" in nginx and nginx.count("allow 172.30.32.2;") == 3 and nginx.count("deny all;") == 3, "MCP admin must be Ingress-peer only over the Unix socket")

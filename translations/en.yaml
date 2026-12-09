@@ -1,0 +1,24 @@
+---
+configuration:
+  anthropic_api_key:
+    name: Anthropic API key
+    description: >-
+      Your own Claude API key (optional), used directly by OpenDesign's Claude
+      Code agent. Leave it empty to sign in with claude login in the CLI
+      Terminal plugin instead (the login is kept in the add-on's data). The
+      key is kept in the add-on's configuration and its backups, and
+      OpenDesign's agents can read it: use a dedicated key with a spending
+      limit. Takes effect when the add-on restarts.
+  openrouter_api_key:
+    name: OpenRouter API key
+    description: >-
+      Server-side OpenRouter key for the OpenCode runtime in the container
+      (optional). With it the default agent becomes OpenCode (model
+      openrouter/openai/gpt-5-mini), unless Claude Code can run (Anthropic key
+      or claude login); an agent you picked in OpenDesign is kept, and
+      clearing the key switches back to Claude. BYOK keys typed into the web
+      UI are not affected. The key is kept in the add-on's configuration and
+      its backups: use a dedicated key with a spending limit. Takes effect
+      when the add-on restarts.
+network:
+  8081/tcp: Built-in OpenDesign MCP server (Bearer token required; not administration)
