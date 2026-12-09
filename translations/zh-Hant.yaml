@@ -3,17 +3,10 @@ configuration:
   anthropic_api_key:
     name: Anthropic API 金鑰
     description: >-
-      自帶 Claude API Key（選填），OpenDesign 的 Claude Code 代理直接使用；留空則在
-      「CLI Terminal」外掛裡互動執行 claude login（登入狀態存在外掛資料裡）。金鑰存在
-      外掛設定、會跟著外掛備份，OpenDesign 的代理程式讀得到，請用有額度上限的專用金鑰。
-      修改後重新啟動外掛生效。
+      自帶 Claude API Key（選填），OpenDesign 的 Claude Code 代理直接使用；留空則在「CLI Terminal」外掛裡互動執行 claude login（登入狀態存在外掛資料裡）。金鑰存在外掛設定、會跟著外掛備份，OpenDesign 的代理程式讀得到，請用有額度上限的專用金鑰。修改後重新啟動外掛生效。
   openrouter_api_key:
     name: OpenRouter API 金鑰
     description: >-
-      容器內 OpenCode 使用的伺服器端 OpenRouter Key（選填）；填了就預設用 OpenCode
-      （預設模型 openrouter/openai/gpt-5-mini；已有 Anthropic 金鑰或 claude login 時仍用
-      Claude，你在 OpenDesign 裡自己選的代理會保留，清除金鑰後換回 Claude）；網頁介面
-      自行輸入的 BYOK Key 不受影響。金鑰存在外掛設定、會跟著外掛備份，請用有額度上限的
-      專用金鑰。修改後重新啟動外掛生效。
+      容器內 OpenCode 使用的伺服器端 OpenRouter Key（選填）；填了就預設用 OpenCode（預設模型 openrouter/openai/gpt-5-mini；已有 Anthropic 金鑰或 claude login 時仍用 Claude，你在 OpenDesign 裡自己選的代理會保留，清除金鑰後換回 Claude）；網頁介面自行輸入的 BYOK Key 不受影響。金鑰存在外掛設定、會跟著外掛備份，請用有額度上限的專用金鑰。修改後重新啟動外掛生效。
 network:
   8081/tcp: 內建 OpenDesign MCP 伺服器（需要 Bearer 權杖；不含管理介面）
