@@ -35,7 +35,7 @@ backup_exclude:
 ports:
   8081/tcp: null
 ports_description:
-  8081/tcp: Built-in OpenDesign MCP server (Bearer token required; not administration)
+  8081/tcp: Built-in OpenDesign MCP server (token authentication required; not administration)
 options: {}
 schema: {}
 image: ghcr.io/woowtech/woow-ha-opendesign-{arch}
