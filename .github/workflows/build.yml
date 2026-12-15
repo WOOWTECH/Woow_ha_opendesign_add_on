@@ -391,21 +391,16 @@ jobs:
             BUILD_REPOSITORY=${{ github.repository }}
           cache-from: type=gha,scope=opendesign-${{ matrix.arch }}
           cache-to: type=gha,scope=opendesign-${{ matrix.arch }},mode=max
-      - name: Verify native OpenCode BYOK streaming and key isolation
+      - name: Verify native BYOK streaming, key isolation and rollback on capable cores
         env:
           IMAGE: woow-ha-opendesign-release-gate-${{ matrix.arch }}:${{ steps.metadata.outputs.version }}
           PLATFORM: ${{ matrix.platform }}
-          BYOK_FAKE_KEY: od-byok-test-key-not-a-secret
         shell: bash
         run: |
           set -Eeuo pipefail
           container="woow-od-release-gate-${{ matrix.arch }}-${RANDOM}"
           volume="woow-od-release-gate-data-${{ matrix.arch }}-${RANDOM}"
           cleanup() {
-            local status=$?
-            if (( status != 0 )); then
-              docker logs "$container" >&2 || true
-            fi
             docker rm -f "$container" >/dev/null 2>&1 || true
             docker volume rm "$volume" >/dev/null 2>&1 || true
           }
@@ -441,24 +436,7 @@ jobs:
             ! command -v opencode-cli >/dev/null 2>&1
             test ! -e /opt/ha-opendesign/ha-pi-wrapper.mjs
           '
-          docker cp tests/container-opencode-byok-e2e.mjs "$container:/tmp/container-opencode-byok-e2e.mjs"
-          docker exec "$container" node /tmp/container-opencode-byok-e2e.mjs
-          # Logs to a file first: `docker logs | grep -q` can end in SIGPIPE (141) under pipefail.
-          docker logs "$container" >"${RUNNER_TEMP}/release-gate-container.log" 2>&1
-          if grep -Fq -- "$BYOK_FAKE_KEY" "${RUNNER_TEMP}/release-gate-container.log"; then
-            echo 'fake BYOK key leaked to container logs' >&2
-            exit 1
-          fi
-          if docker exec "$container" sh -ceu '
-            if grep -R -I -F -q -- "$1" /data; then
-              exit 1
-            fi
-          ' sh "$BYOK_FAKE_KEY"; then
-            :
-          else
-            echo 'fake BYOK key leaked to /data persisted artifacts' >&2
-            exit 1
-          fi
+          bash tests/container-byok-smoke.sh "$container"
 
   publish-release:
     if: needs.release-plan.outputs.release == 'true'
