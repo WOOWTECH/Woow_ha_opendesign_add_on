@@ -69,7 +69,7 @@ test('nginx enforces actual Supervisor peer, sanitized context, routes, origins 
  }
  const setup=await send('/paseo/setup/');assert.equal(setup.status,200,setup.text);
  assert.ok(setup.text.includes(`src="${prefix}/paseo/assets/setup.js"`));
- assert.ok(setup.text.includes('<a href="/app/a1234def_woow_ha_opendesign" class="back-link">← 返回 OpenDesign</a>'));
+ assert.ok(setup.text.includes('<a href="/app/a1234def_woow_ha_opendesign" class="ha-return">← 返回 OpenDesign</a>'));
  assert.ok(!setup.text.includes('← 返回外掛'));
  assert.equal(setup.headers['referrer-policy'],'same-origin');assert.match(setup.headers['cache-control'],/no-store/);
  assert.match(setup.headers['content-security-policy'],/frame-ancestors 'none'/);
@@ -79,7 +79,7 @@ test('nginx enforces actual Supervisor peer, sanitized context, routes, origins 
  for(const [target,label] of [['/app/local_woow_ha_opendesign','← 返回 OpenDesign'],['/','← 返回 Home Assistant']]){
   fs.writeFileSync(returnConfig,`set $ha_return_path "${target}";\nset $ha_return_label "${label}";\n`);
   nginx.kill('SIGHUP');
-  const anchor=`<a href="${target}" class="back-link">${label}</a>`;
+  const anchor=`<a href="${target}" class="ha-return">${label}</a>`;
   for(let n=0;;n++){
    const page=await send('/paseo/setup');
    if(page.text.includes(anchor)){assert.equal(page.status,200);break;}
