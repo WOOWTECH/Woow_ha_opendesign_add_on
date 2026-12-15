@@ -58,7 +58,9 @@ test('nginx enforces actual Supervisor peer, sanitized context, routes, origins 
  const nginx=spawn(process.env.NGINX_BIN||'nginx',['-p',dir+'/', '-e','stderr','-c',path.join(dir,'nginx.conf')],{stdio:['ignore','ignore','pipe']});
  let log='';nginx.stderr.on('data',b=>log+=b);
  const send=(route,h=headers,body,localAddress='127.0.0.1')=>new Promise((resolve,reject)=>{
-  const request=http.request({host:'127.0.0.1',port,localAddress,path:route,method:body?'POST':'GET',headers:{...h,...(body?{'Content-Length':Buffer.byteLength(body)}:{})}},res=>{let text='';res.on('data',b=>text+=b);res.on('end',()=>resolve({status:res.statusCode,text,headers:res.headers}));});request.on('error',reject);request.end(body);
+  // SIGHUP retires nginx workers and their idle keep-alive connections.
+  // Probe the newly loaded config on a fresh socket without retrying requests.
+  const request=http.request({agent:false,host:'127.0.0.1',port,localAddress,path:route,method:body?'POST':'GET',headers:{...h,...(body?{'Content-Length':Buffer.byteLength(body)}:{})}},res=>{let text='';res.on('data',b=>text+=b);res.on('end',()=>resolve({status:res.statusCode,text,headers:res.headers}));});request.on('error',reject);request.end(body);
  });
  t.after(async()=>{
   nginx.kill('SIGTERM');if(nginx.exitCode===null)await new Promise(r=>nginx.once('exit',r));
