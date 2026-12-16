@@ -14,6 +14,8 @@ Projects, the OpenDesign database, application configuration, connector data, an
 
 ## Plugin navigation
 
+The Terminal toolbar shows connection status. Copy uses the selection or, if nothing is selected, the visible text. Clear removes local scrollback and keeps the input line. If the browser blocks fullscreen, the terminal fills the app window. Press Esc to return.
+
 From 0.2.22, use the plugin sidebar to switch between **CLI Terminal**, **MCP Server**, **Agent Connect** and **Omnigent**. Terminal links open in a new tab so your shell stays connected. Agent Connect also keeps **← 返回 OpenDesign** for returning to the Home Assistant app. If a tab's Ingress session expires, reopen OpenDesign from Home Assistant.
 
 nginx serves the two local navigation assets under the validated Ingress prefix. It loads them on OpenDesign's application shell so the browser can switch to Omnigent without a reload. Raw project files, preview frames, exports and API responses bypass the shell filters. If a preview uses absolute paths from the site root, use relative paths to keep its resources under the same preview URL.

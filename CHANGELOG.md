@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.23
+
+- Align the four plugin sidebars and give Omnigent a theme-aware settings card. Keep the original account controls.
+- Distinguish Agent Connect sign-in requests, confirmed access, unavailable tools and pending checks with text and color.
+- Show ttyd connection state. Copy a selection or the visible screen, clear the local view and scrollback, or expand the terminal. The toolbar sends no shell commands.
+
 ## 0.2.22
 
 - Add shared navigation to CLI Terminal, MCP Server administration, Agent Connect setup and Omnigent settings. Terminal links open in a new tab to keep the shell connected. Agent Connect keeps its separate Home Assistant return link.
