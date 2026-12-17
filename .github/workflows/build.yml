@@ -45,8 +45,11 @@ jobs:
           python3 -m pip install --break-system-packages PyYAML==6.0.2
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends nginx shellcheck
+          npm ci --prefix runtime --omit=dev --ignore-scripts --no-audit --no-fund
       - name: Validate
-        run: ./tests/run.sh
+        run: |
+          chrome=$(command -v google-chrome)
+          PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH="$chrome" ./tests/run.sh
 
   smoke:
     if: ${{ ! inputs.candidate_core_image }}
